@@ -1,3 +1,4 @@
+
 import java.util.*;
 import java.sql.*;
 import java.io.*;
@@ -46,11 +47,15 @@ abstract class Person {
 // ==========================================
 
 class Job {
-    String company, role, requiredSkill, requiredInterest;
+    String company;
+    String role;
+    String requiredSkill;
+    String requiredInterest;
     double minCgpa;
 
     Job(String company, String role, double minCgpa,
         String requiredSkill, String requiredInterest) {
+
         this.company = company;
         this.role = role;
         this.minCgpa = minCgpa;
@@ -73,8 +78,11 @@ class Job {
 // ==========================================
 
 class Student extends Person {
+
     double cgpa;
-    String branch, skill, interest;
+    String branch;
+    String skill;
+    String interest;
 
     private boolean placed = false;
     private String placedCompany = "";
@@ -82,6 +90,7 @@ class Student extends Person {
 
     Student(String name, double cgpa, String branch,
             String skill, String interest) {
+
         super(name);
         this.cgpa = cgpa;
         this.branch = branch;
@@ -89,8 +98,8 @@ class Student extends Person {
         this.interest = interest;
     }
 
-    // Exception handling: throws and throw
     void checkCGPA(double minimum) throws PlacementException {
+
         if (cgpa < minimum) {
             throw new LowCGPAException(
                 "CGPA is below the required minimum."
@@ -98,15 +107,18 @@ class Student extends Person {
         }
     }
 
-    // try-catch-finally
     boolean isEligible(Job job) {
+
         try {
             checkCGPA(job.minCgpa);
+
         } catch (LowCGPAException e) {
             System.out.println(e.getMessage());
             return false;
+
         } catch (PlacementException e) {
             return false;
+
         } finally {
             System.out.println("Eligibility checking completed.");
         }
@@ -115,9 +127,9 @@ class Student extends Person {
             && interest.equalsIgnoreCase(job.requiredInterest);
     }
 
-    // Synchronized method
     synchronized void recordTask(String task) {
         taskCount++;
+
         System.out.println(task + " for " + getName());
         System.out.println("Tasks completed: " + taskCount);
     }
@@ -133,6 +145,7 @@ class Student extends Person {
 
     @Override
     void displayInfo() {
+
         System.out.println("\n--- STUDENT DETAILS ---");
         System.out.println("Name: " + getName());
         System.out.println("CGPA: " + cgpa);
@@ -141,7 +154,9 @@ class Student extends Person {
         System.out.println("Interest: " + interest);
 
         if (placed) {
-            System.out.println("Placement Status: Placed at " + placedCompany);
+            System.out.println(
+                "Placement Status: Placed at " + placedCompany
+            );
         } else {
             System.out.println("Placement Status: Not Placed");
         }
@@ -158,6 +173,7 @@ class Student extends Person {
 // ==========================================
 
 class ApplicationThread extends Thread {
+
     Student student;
 
     ApplicationThread(Student student) {
@@ -166,15 +182,18 @@ class ApplicationThread extends Thread {
 
     @Override
     public void run() {
+
         student.recordTask("Application processing started");
 
         try {
             Thread.sleep(500);
+
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
 
         Thread.yield();
+
         System.out.println("Application processing finished.");
     }
 }
@@ -184,6 +203,7 @@ class ApplicationThread extends Thread {
 // ==========================================
 
 class InterviewPreparation implements Runnable {
+
     Student student;
 
     InterviewPreparation(Student student) {
@@ -192,10 +212,12 @@ class InterviewPreparation implements Runnable {
 
     @Override
     public void run() {
+
         student.recordTask("Interview preparation started");
 
         try {
             Thread.sleep(500);
+
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -205,25 +227,19 @@ class InterviewPreparation implements Runnable {
 }
 
 // ==========================================
-// MYSQL DATABASE CONNECTION AND JDBC
+// DATABASE MANAGER
+// Uses DBConnection.java
 // ==========================================
 
 class DatabaseManager {
-    private static final String URL =
-        "jdbc:mysql://localhost:3306/placement_db";
-
-    private static final String USER =
-        System.getenv().getOrDefault("DB_USERNAME", "root");
-
-    private static final String PASSWORD =
-        System.getenv().getOrDefault("DB_PASSWORD", "");
 
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASSWORD);
+        return DBConnection.getConnection();
     }
 
-    // Insert student into database
+    // Insert student
     public static int saveStudent(Student s) throws SQLException {
+
         String sql = """
             INSERT INTO students
             (name, cgpa, branch, skill, interest)
@@ -231,8 +247,8 @@ class DatabaseManager {
             """;
 
         try (Connection con = getConnection();
-             PreparedStatement ps =
-                 con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(
+                 sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setString(1, s.getName());
             ps.setDouble(2, s.cgpa);
@@ -252,8 +268,9 @@ class DatabaseManager {
         throw new SQLException("Student ID was not generated.");
     }
 
-    // Insert job into database
+    // Insert job
     public static int saveJob(Job job) throws SQLException {
+
         String sql = """
             INSERT INTO jobs
             (company, role, min_cgpa, required_skill, required_interest)
@@ -261,8 +278,8 @@ class DatabaseManager {
             """;
 
         try (Connection con = getConnection();
-             PreparedStatement ps =
-                 con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+             PreparedStatement ps = con.prepareStatement(
+                 sql, Statement.RETURN_GENERATED_KEYS)) {
 
             ps.setString(1, job.company);
             ps.setString(2, job.role);
@@ -283,24 +300,30 @@ class DatabaseManager {
     }
 
     // Save application
-    public static void saveApplication(int studentId, int jobId)
-            throws SQLException {
+    public static void saveApplication(
+            int studentId, int jobId) throws SQLException {
+
         String sql = """
-            INSERT INTO applications (student_id, job_id, status)
+            INSERT INTO applications
+            (student_id, job_id, status)
             VALUES (?, ?, 'APPLIED')
             """;
 
         try (Connection con = getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
+
             ps.setInt(1, studentId);
             ps.setInt(2, jobId);
+
             ps.executeUpdate();
         }
     }
 
     // Update interview result
-    public static void updateResult(int studentId, int jobId, boolean selected)
-            throws SQLException {
+    public static void updateResult(
+            int studentId, int jobId,
+            boolean selected) throws SQLException {
+
         String sql = """
             UPDATE applications
             SET status = ?
@@ -309,9 +332,14 @@ class DatabaseManager {
 
         try (Connection con = getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, selected ? "PLACED" : "REJECTED");
+
+            ps.setString(
+                1, selected ? "PLACED" : "REJECTED"
+            );
+
             ps.setInt(2, studentId);
             ps.setInt(3, jobId);
+
             ps.executeUpdate();
         }
     }
@@ -322,9 +350,11 @@ class DatabaseManager {
 // ==========================================
 
 class PlacementAPI {
+
     private static final Gson gson = new Gson();
 
     static void startServer() throws IOException {
+
         HttpServer server = HttpServer.create(
             new InetSocketAddress(8080), 0
         );
@@ -352,58 +382,239 @@ class PlacementAPI {
         );
     }
 
-    // Handle GET requests
-    static void handleRequest(HttpExchange exchange, String table)
-            throws IOException {
+    static void handleRequest(
+            HttpExchange exchange, String table) throws IOException {
+
+        String method = exchange.getRequestMethod();
+
         try {
-            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+
+            // GET: Fetch records
+            if ("GET".equalsIgnoreCase(method)) {
+
+                String sql = "SELECT * FROM " + table;
+
+                List<Map<String, Object>> records =
+                    new ArrayList<>();
+
+                try (Connection con = DatabaseManager.getConnection();
+                     Statement st = con.createStatement();
+                     ResultSet rs = st.executeQuery(sql)) {
+
+                    ResultSetMetaData meta = rs.getMetaData();
+
+                    while (rs.next()) {
+
+                        Map<String, Object> row =
+                            new LinkedHashMap<>();
+
+                        for (int i = 1;
+                             i <= meta.getColumnCount(); i++) {
+
+                            row.put(
+                                meta.getColumnLabel(i),
+                                rs.getObject(i)
+                            );
+                        }
+
+                        records.add(row);
+                    }
+                }
+
                 sendResponse(
-                    exchange, 405,
-                    "{\"error\":\"Method not allowed\"}"
+                    exchange, 200, gson.toJson(records)
                 );
                 return;
             }
 
-            // The table name is selected only from the fixed contexts above.
-            String sql = "SELECT * FROM " + table;
-            List<Map<String, Object>> records = new ArrayList<>();
+            // POST: Add application
+            if ("POST".equalsIgnoreCase(method)
+                    && "applications".equals(table)) {
 
-            try (Connection con = DatabaseManager.getConnection();
-                 Statement st = con.createStatement();
-                 ResultSet rs = st.executeQuery(sql)) {
+                Map<String, Object> data;
 
-                ResultSetMetaData meta = rs.getMetaData();
-                int columns = meta.getColumnCount();
+                try (Reader reader = new InputStreamReader(
+                        exchange.getRequestBody(),
+                        java.nio.charset.StandardCharsets.UTF_8)) {
 
-                while (rs.next()) {
-                    Map<String, Object> row = new LinkedHashMap<>();
-
-                    for (int i = 1; i <= columns; i++) {
-                        row.put(meta.getColumnLabel(i), rs.getObject(i));
-                    }
-
-                    records.add(row);
+                    data = gson.fromJson(reader, Map.class);
                 }
+
+                if (data == null
+                        || !(data.get("student_id") instanceof Number)
+                        || !(data.get("job_id") instanceof Number)) {
+
+                    sendResponse(exchange, 400,
+                        "{\"error\":\"student_id and job_id are required\"}");
+                    return;
+                }
+
+                int studentId =
+                    ((Number) data.get("student_id")).intValue();
+
+                int jobId =
+                    ((Number) data.get("job_id")).intValue();
+
+                if (studentId <= 0 || jobId <= 0) {
+                    sendResponse(exchange, 400,
+                        "{\"error\":\"IDs must be positive numbers\"}");
+                    return;
+                }
+
+                String sql = """
+                    INSERT INTO applications
+                    (student_id, job_id, status)
+                    VALUES (?, ?, 'APPLIED')
+                    """;
+
+                try (Connection con = DatabaseManager.getConnection();
+                     PreparedStatement ps = con.prepareStatement(sql)) {
+
+                    ps.setInt(1, studentId);
+                    ps.setInt(2, jobId);
+                    ps.executeUpdate();
+                }
+
+                sendResponse(exchange, 201,
+                    "{\"message\":\"Application created successfully\"}");
+                return;
             }
 
-            sendResponse(exchange, 200, gson.toJson(records));
+            // PUT: Update application status
+            if ("PUT".equalsIgnoreCase(method)
+                    && "applications".equals(table)) {
+
+                Map<String, Object> data;
+
+                try (Reader reader = new InputStreamReader(
+                        exchange.getRequestBody(),
+                        java.nio.charset.StandardCharsets.UTF_8)) {
+
+                    data = gson.fromJson(reader, Map.class);
+                }
+
+                if (data == null
+                        || !(data.get("id") instanceof Number)
+                        || !(data.get("status") instanceof String)) {
+
+                    sendResponse(exchange, 400,
+                        "{\"error\":\"id and status are required\"}");
+                    return;
+                }
+
+                int id = ((Number) data.get("id")).intValue();
+
+                String status = (String) data.get("status");
+
+                if (id <= 0
+                        || !Arrays.asList(
+                            "APPLIED", "PLACED", "REJECTED"
+                        ).contains(status)) {
+
+                    sendResponse(exchange, 400,
+                        "{\"error\":\"Invalid ID or status\"}");
+                    return;
+                }
+
+                String sql =
+                    "UPDATE applications SET status = ? WHERE id = ?";
+
+                try (Connection con = DatabaseManager.getConnection();
+                     PreparedStatement ps = con.prepareStatement(sql)) {
+
+                    ps.setString(1, status);
+                    ps.setInt(2, id);
+
+                    int updated = ps.executeUpdate();
+
+                    if (updated == 0) {
+                        sendResponse(exchange, 404,
+                            "{\"error\":\"Application not found\"}");
+                        return;
+                    }
+                }
+
+                sendResponse(exchange, 200,
+                    "{\"message\":\"Application status updated\"}");
+                return;
+            }
+
+            // DELETE: Delete application
+            if ("DELETE".equalsIgnoreCase(method)
+                    && "applications".equals(table)) {
+
+                String query =
+                    exchange.getRequestURI().getQuery();
+
+                if (query == null
+                        || !query.matches("id=[0-9]+")) {
+
+                    sendResponse(exchange, 400,
+                        "{\"error\":\"Provide a valid application id\"}");
+                    return;
+                }
+
+                int id = Integer.parseInt(
+                    query.substring(3)
+                );
+
+                String sql =
+                    "DELETE FROM applications WHERE id = ?";
+
+                try (Connection con = DatabaseManager.getConnection();
+                     PreparedStatement ps = con.prepareStatement(sql)) {
+
+                    ps.setInt(1, id);
+
+                    int deleted = ps.executeUpdate();
+
+                    if (deleted == 0) {
+                        sendResponse(exchange, 404,
+                            "{\"error\":\"Application not found\"}");
+                        return;
+                    }
+                }
+
+                sendResponse(exchange, 200,
+                    "{\"message\":\"Application deleted successfully\"}");
+                return;
+            }
+
+            // Unsupported method
+            sendResponse(exchange, 405,
+                "{\"error\":\"Method not allowed for this endpoint\"}");
 
         } catch (SQLException e) {
-            sendResponse(
-                exchange, 500,
-                "{\"error\":\"Database error. Check database connection and configuration.\"}"
-            );
+
+            e.printStackTrace();
+
+            sendResponse(exchange, 500,
+                "{\"error\":\"Database operation failed\"}");
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+
+            sendResponse(exchange, 400,
+                "{\"error\":\"Invalid request data\"}");
         }
     }
 
     // Send JSON response
-    static void sendResponse(HttpExchange exchange, int status, String response)
-            throws IOException {
+    static void sendResponse(
+            HttpExchange exchange,
+            int status,
+            String response) throws IOException {
+
         exchange.getResponseHeaders().set(
-            "Content-Type", "application/json; charset=UTF-8"
+            "Content-Type",
+            "application/json; charset=UTF-8"
         );
 
-        byte[] data = response.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] data = response.getBytes(
+            java.nio.charset.StandardCharsets.UTF_8
+        );
+
         exchange.sendResponseHeaders(status, data.length);
 
         try (OutputStream os = exchange.getResponseBody()) {
@@ -419,18 +630,29 @@ class PlacementAPI {
 // ==========================================
 
 class Recruiter {
-    String company, role;
+
+    String company;
+    String role;
 
     Recruiter(String company, String role) {
         this.company = company;
         this.role = role;
     }
 
-    void conductInterview(Student student, Scanner sc,
-                          int studentId, int jobId) {
+    void conductInterview(
+            Student student,
+            Scanner sc,
+            int studentId,
+            int jobId) {
+
         System.out.println("\n--- INTERVIEW ---");
-        System.out.println("Interview for " + student.getName());
-        System.out.print("Enter result (1 = Pass, 0 = Fail): ");
+        System.out.println(
+            "Interview for " + student.getName()
+        );
+
+        System.out.print(
+            "Enter result (1 = Pass, 0 = Fail): "
+        );
 
         int result = sc.nextInt();
 
@@ -440,24 +662,34 @@ class Recruiter {
         }
 
         if (result == 1) {
+
             student.markPlaced(company);
+
             System.out.println(
                 student.getName() + " selected by " + company
             );
+
         } else {
+
             System.out.println(
                 student.getName() + " was not selected."
             );
         }
 
-        // Save result in MySQL
         if (studentId != -1 && jobId != -1) {
+
             try {
+
                 DatabaseManager.updateResult(
                     studentId, jobId, result == 1
                 );
-                System.out.println("Result saved in database.");
+
+                System.out.println(
+                    "Result saved in database."
+                );
+
             } catch (SQLException e) {
+
                 System.out.println(
                     "Database update failed: " + e.getMessage()
                 );
@@ -471,7 +703,9 @@ class Recruiter {
 // ==========================================
 
 interface PlacementProcess {
+
     void startProcess();
+
     void endProcess();
 }
 
@@ -480,6 +714,7 @@ interface PlacementProcess {
 // ==========================================
 
 class TPO extends Person implements PlacementProcess {
+
     Student student;
 
     TPO() {
@@ -491,30 +726,46 @@ class TPO extends Person implements PlacementProcess {
     }
 
     boolean checkEligibility(Student student, Job job) {
+
         System.out.println("\n--- ELIGIBILITY CHECK ---");
 
         if (student.isEligible(job)) {
-            System.out.println(student.getName() + " is eligible.");
+
+            System.out.println(
+                student.getName() + " is eligible."
+            );
+
             return true;
         }
 
-        System.out.println(student.getName() + " is NOT eligible.");
-        System.out.println("CGPA, skill or interest does not match.");
+        System.out.println(
+            student.getName() + " is NOT eligible."
+        );
+
+        System.out.println(
+            "CGPA, skill or interest does not match."
+        );
+
         return false;
     }
 
     @Override
     public void startProcess() {
-        System.out.println("\nTPO started the placement process.");
+        System.out.println(
+            "\nTPO started the placement process."
+        );
     }
 
     @Override
     public void endProcess() {
-        System.out.println("TPO ended the placement process.");
+        System.out.println(
+            "TPO ended the placement process."
+        );
     }
 
     @Override
     void calculatePercentage() {
+
         if (student == null) {
             System.out.println("No students registered.");
             return;
@@ -525,6 +776,7 @@ class TPO extends Person implements PlacementProcess {
         System.out.println("\n--- PLACEMENT REPORT ---");
         System.out.println("Total Students: 1");
         System.out.println("Students Placed: " + placed);
+
         System.out.println(
             "Placement Percentage: " + (placed * 100.0) + "%"
         );
@@ -541,17 +793,26 @@ class TPO extends Person implements PlacementProcess {
 // ==========================================
 
 public class PlacementSystem {
+
     public static void main(String[] args) {
+
         Scanner sc = new Scanner(System.in);
 
         // Start REST API
         try {
+
             PlacementAPI.startServer();
+
         } catch (IOException e) {
-            System.out.println("API server failed: " + e.getMessage());
+
+            System.out.println(
+                "API server failed: " + e.getMessage()
+            );
         }
 
-        System.out.println("===== COLLEGE PLACEMENT SYSTEM =====");
+        System.out.println(
+            "===== COLLEGE PLACEMENT SYSTEM ====="
+        );
 
         // Student input
         System.out.print("Student name: ");
@@ -578,9 +839,15 @@ public class PlacementSystem {
         int studentId = -1;
 
         try {
+
             studentId = DatabaseManager.saveStudent(student);
-            System.out.println("Student saved in database.");
+
+            System.out.println(
+                "Student saved in database."
+            );
+
         } catch (SQLException e) {
+
             System.out.println(
                 "Student database error: " + e.getMessage()
             );
@@ -606,25 +873,37 @@ public class PlacementSystem {
         String requiredInterest = sc.nextLine();
 
         Job job = new Job(
-            company, role, minCgpa, requiredSkill, requiredInterest
+            company,
+            role,
+            minCgpa,
+            requiredSkill,
+            requiredInterest
         );
 
         // Save job in database
         int jobId = -1;
 
         try {
+
             jobId = DatabaseManager.saveJob(job);
-            System.out.println("Job saved in database.");
+
+            System.out.println(
+                "Job saved in database."
+            );
+
         } catch (SQLException e) {
+
             System.out.println(
                 "Job database error: " + e.getMessage()
             );
         }
 
         Recruiter recruiter = new Recruiter(company, role);
+
         TPO tpo = new TPO();
 
         tpo.addStudent(student);
+
         tpo.startProcess();
 
         student.displayInfo();
@@ -635,38 +914,55 @@ public class PlacementSystem {
 
             // Save application
             if (studentId != -1 && jobId != -1) {
+
                 try {
-                    DatabaseManager.saveApplication(studentId, jobId);
-                    System.out.println("Application saved successfully.");
+
+                    DatabaseManager.saveApplication(
+                        studentId, jobId
+                    );
+
+                    System.out.println(
+                        "Application saved successfully."
+                    );
+
                 } catch (SQLException e) {
+
                     System.out.println(
                         "Application error: " + e.getMessage()
                     );
                 }
             }
 
-            // Thread using Thread class
-            ApplicationThread t1 = new ApplicationThread(student);
+            // Thread class
+            ApplicationThread t1 =
+                new ApplicationThread(student);
 
-            // Thread using Runnable interface
+            // Runnable interface
             InterviewPreparation task =
                 new InterviewPreparation(student);
 
             Thread t2 = new Thread(task);
 
-            System.out.println("State before start: " + t1.getState());
+            System.out.println(
+                "State before start: " + t1.getState()
+            );
 
             t1.start();
             t2.start();
 
             try {
+
                 t1.join();
                 t2.join();
+
             } catch (InterruptedException e) {
+
                 Thread.currentThread().interrupt();
             }
 
-            System.out.println("State after join: " + t1.getState());
+            System.out.println(
+                "State after join: " + t1.getState()
+            );
 
             // Interview
             recruiter.conductInterview(
@@ -678,7 +974,9 @@ public class PlacementSystem {
         System.out.println("\n--- FINAL RESULT ---");
 
         student.displayInfo();
+
         tpo.calculatePercentage();
+
         tpo.endProcess();
 
         sc.close();
