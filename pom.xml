@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -6,8 +7,8 @@
 
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.harsh</groupId>
-    <artifactId>college-placement-management-system</artifactId>
+    <groupId>com.placement</groupId>
+    <artifactId>college-placement-management</artifactId>
     <version>1.0-SNAPSHOT</version>
 
     <properties>
@@ -16,34 +17,44 @@
     </properties>
 
     <dependencies>
-        <!-- MySQL JDBC driver -->
+
+        <!-- MySQL Database Connector -->
         <dependency>
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <version>9.2.0</version>
         </dependency>
 
-        <!-- JSON serialization for REST API responses -->
+        <!-- JSON Processing -->
         <dependency>
             <groupId>com.google.code.gson</groupId>
             <artifactId>gson</artifactId>
             <version>2.12.1</version>
         </dependency>
+
     </dependencies>
 
     <build>
+
+        <!-- Java files are currently in repository root -->
+        <sourceDirectory>${project.basedir}</sourceDirectory>
+
         <plugins>
-            <!-- Compile using Java 17 -->
+
+            <!-- Java Compiler -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.13.0</version>
                 <configuration>
                     <release>17</release>
+                    <includes>
+                        <include>*.java</include>
+                    </includes>
                 </configuration>
             </plugin>
 
-            <!-- Run the main class with: mvn exec:java -->
+            <!-- Run Main Class -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
@@ -52,6 +63,8 @@
                     <mainClass>PlacementSystem</mainClass>
                 </configuration>
             </plugin>
+
         </plugins>
     </build>
+
 </project>
